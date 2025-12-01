@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MicroDevKit Tutorial</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Modern Variables --- */
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --accent: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-body: #f8fafc; /* Slightly cooler grey for tech feel */
+            --bg-glass: rgba(255, 255, 255, 0.95);
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius: 16px;
+            --font-main: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            
+            /* Arduino Style Dark Theme Vars */
+            --dark-bg: #0f172a;
+            --dark-accent: #00979d;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            padding-bottom: 50px;
+        }
+
+        .background-decor {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            background: radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.03) 0%, transparent 40%),
+                        radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.03) 0%, transparent 40%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        #app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            padding-bottom: 60px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Glassmorphism Navbar */
+        .glass-panel {
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Navbar */
+        .navbar {
+            position: sticky;
+            top: 20px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 30px; 
+            border-radius: 100px;
+            z-index: 100;
+        }
+
+        .nav-brand {
+            font-weight: 800;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--primary-dark);
+            letter-spacing: -0.5px;
+        }
+
+        .nav-logo-img {
+            height: 45px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .nav-menu { display: flex; list-style: none; gap: 5px; align-items: center; }
+        
+        .nav-link {
+            text-decoration: none; color: var(--text-muted); padding: 8px 18px;
+            border-radius: 20px; font-size: 0.95rem; font-weight: 600; transition: all 0.2s ease;
+            cursor: pointer;
+            display: block;
+        }
+        .nav-link:hover { color: var(--primary); background: rgba(59, 130, 246, 0.05); }
+        .nav-link.active { background: var(--primary); color: white; box-shadow: 0 2px 10px rgba(59, 130, 246, 0.2); }
+
+        /* Dropdown */
+        .dropdown { position: relative; height: 100%; display: flex; align-items: center; }
+        .dropdown-menu {
+            display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            background: white; min-width: 200px; box-shadow: var(--shadow-lg); border-radius: 12px;
+            padding: 8px; margin-top: 15px; border: 1px solid var(--border); z-index: 1000;
+            flex-direction: column; gap: 4px;
+        }
+        .dropdown-menu::before { content: ""; position: absolute; top: -20px; left: 0; width: 100%; height: 20px; background: transparent; }
+        .dropdown:hover .dropdown-menu { display: flex; animation: fadeIn 0.2s ease; }
+        .dropdown-item { text-decoration: none; color: var(--text-main); padding: 10px 15px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; text-align: center; transition: all 0.2s; }
+        .dropdown-item:hover { background-color: var(--bg-body); color: var(--primary); }
+        .arrow-icon { font-size: 0.7em; margin-left: 5px; display: inline-block; transition: transform 0.3s; }
+        .dropdown:hover .arrow-icon { transform: rotate(180deg); }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translate(-50%, -5px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+        /* Page Layout */
+        .page { display: none; animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .active-page { display: block; }
+        @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section-header { text-align: center; margin-bottom: 50px; }
+        .section-header h2 { font-size: 2.5rem; color: var(--text-main); margin-bottom: 10px; letter-spacing: -1px; }
+        .section-header p { color: var(--text-muted); font-size: 1.1rem; }
+
+        /* Buttons */
+        .btn { border: none; cursor: pointer; font-family: var(--font-main); font-weight: 600; border-radius: 8px; transition: all 0.2s ease; display: inline-block; }
+        .btn-lg { padding: 14px 35px; font-size: 1.1rem; }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4); }
+        .btn-secondary { background: white; color: var(--text-main); border: 1px solid var(--border); padding: 10px 24px; }
+        .btn-secondary:hover { background: #f9fafb; border-color: var(--primary); }
+        .btn-text { background: none; color: var(--text-muted); padding: 10px 0; }
+        .nav-footer { margin-top: 60px; display: flex; justify-content: space-between; align-items: center; padding-top: 30px; border-top: 1px solid var(--border); }
+
+        /* Hero */
+        .hero-section { text-align: center; padding: 80px 20px; margin-bottom: 30px; }
+        .hero-section h1 { font-size: 3.5rem; line-height: 1.1; margin-bottom: 20px; letter-spacing: -0.03em; font-weight: 800; color: var(--text-main); }
+        .gradient-text { background: linear-gradient(to right, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 35px; line-height: 1.5; }
+
+        /* --- SLICK HERO (ARDUINO STYLE) --- */
+        .arduino-hero {
+            background-color: var(--dark-bg);
+            color: white;
+            padding: 60px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            gap: 50px;
+            margin-bottom: 50px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .arduino-hero::before {
+            content: ''; position: absolute; right: -100px; top: -100px; width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%; z-index: 0;
+        }
+
+        .arduino-text { flex: 1; z-index: 1; text-align: left; }
+        .arduino-text h2 { 
+            font-size: 3rem; margin-bottom: 20px; line-height: 1.1; font-weight: 800; color: white; 
+            letter-spacing: -0.02em;
+        }
+        .arduino-text p { color: #cbd5e1; font-size: 1.1rem; margin-bottom: 30px; max-width: 500px; line-height: 1.7; }
+        
+        .btn-arduino {
+            background-color: var(--dark-accent); color: white; padding: 14px 32px; font-size: 1rem;
+            text-transform: uppercase; letter-spacing: 1px; border-radius: 6px; font-weight: 700;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-arduino:hover { background-color: #007c81; transform: translateY(-2px); box-shadow: 0 10px 15px rgba(0,0,0,0.2); }
+
+        .arduino-image { flex: 1; display: flex; justify-content: center; z-index: 1; }
+        .arduino-image img { 
+            max-width: 100%; height: auto; 
+            transform: perspective(1000px) rotateY(-12deg) rotateX(5deg); 
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .arduino-hero:hover .arduino-image img { transform: perspective(1000px) rotateY(-5deg) rotateX(0deg) scale(1.02); }
+
+        /* --- SLICK SAFETY GRID --- */
+        .section-label { text-transform: uppercase; letter-spacing: 1px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 15px; display: block; }
+        
+        .safety-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 50px;
+        }
+
+        .safety-card {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .safety-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .safety-icon {
+            font-size: 1.5rem;
+            background: #fff1f2;
+            color: var(--danger);
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .safety-text h4 { font-size: 1rem; font-weight: 700; margin-bottom: 5px; color: var(--text-main); }
+        .safety-text p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* --- SLICK SPECS TABLE --- */
+        .specs-container {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .specs-table { width: 100%; border-collapse: collapse; }
+        .specs-table th { 
+            text-align: left; padding: 20px 30px; 
+            background: #f1f5f9; color: var(--text-main); 
+            font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+        }
+        .specs-table td { padding: 20px 30px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.95rem; }
+        .specs-table tr:last-child td { border-bottom: none; }
+        .specs-table tr:hover td { background: #f8fafc; color: var(--primary-dark); }
+
+        /* Accordion & Tutorials */
+        .accordion-group { display: flex; flex-direction: column; gap: 15px; }
+        .accordion-item { border-radius: var(--radius); overflow: hidden; transition: box-shadow 0.3s; }
+        .accordion-trigger {
+            width: 100%; text-align: left; background: transparent; border: none; padding: 20px 25px;
+            font-size: 1.1rem; font-weight: 600; color: var(--text-main); cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .icon-chevron { position: relative; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+        .icon-chevron::after { 
+            content: ''; width: 10px; height: 10px; border-right: 3px solid var(--primary); border-bottom: 3px solid var(--primary); 
+            transform: rotate(45deg); transition: transform 0.3s ease; margin-bottom: 4px;
+        }
+        .accordion-trigger[aria-expanded="true"] .icon-chevron::after { transform: rotate(225deg); }
+        .category-trigger { background: white !important; border-bottom: 1px solid var(--border); }
+        .category-trigger:hover { background: #f9fafb !important; }
+        .icon-plus::after { content: '+'; font-size: 1.5rem; transition: transform 0.3s; }
+        .accordion-trigger[aria-expanded="true"] .icon-plus::after { transform: rotate(45deg); color: var(--primary); }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; background: rgba(255, 255, 255, 0.4); }
+        .accordion-content.show { max-height: 5000px; }
+        .content-wrapper { padding: 30px; }
+
+        /* Card Grid */
+        .card-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 25px; margin-bottom: 30px; }
+        .tech-card {
+            flex: 0 1 230px; min-width: 200px; background: white; border-radius: var(--radius); padding: 15px; text-align: center;
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); border: 1px solid transparent; box-shadow: var(--shadow-sm);
+        }
+        .tech-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); border-color: var(--primary); }
+        .card-img-wrapper { height: 120px; background: #f1f5f9; border-radius: 8px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .tech-card img { max-width: 80%; max-height: 80%; object-fit: contain; }
+        .tech-card h3 { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+
+        /* Detail & Tutorial */
+        .detail-layout { display: flex; gap: 40px; padding: 40px; border-radius: var(--radius); align-items: flex-start; }
+        .detail-image { flex: 1; text-align: center; background: white; padding: 20px; border-radius: var(--radius); }
+        .detail-image img { max-width: 100%; height: auto; }
+        .detail-info { flex: 1.5; }
+        .detail-info h2 { font-size: 2.2rem; margin-bottom: 10px; color: var(--primary-dark); }
+        .detail-info p { font-size: 1.05rem; margin-bottom: 15px; }
+        .detail-label { font-weight: 700; color: var(--primary-dark); display: block; margin-bottom: 4px; }
+        .detail-warning { color: var(--danger); font-weight: 600; display: block; margin-top: 10px; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 8px; border-left: 4px solid var(--danger); }
+        .divider { width: 50px; height: 4px; background: var(--accent); margin-bottom: 20px; border-radius: 2px; }
+        .tutorial-wrapper { display: flex; flex-direction: column; gap: 30px; }
+        .tutorial-card { display: flex; gap: 30px; padding: 30px; border-radius: var(--radius); align-items: center; background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.5); }
+        .tutorial-card:nth-child(even) { flex-direction: row-reverse; }
+        .tutorial-text { flex: 1; }
+        .tutorial-visual { flex: 1; text-align: center; }
+        .diagram-img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+        .step-badge { background: var(--primary); color: white; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; margin-right: 8px; }
+        .step-list { margin-left: 20px; margin-top: 15px; color: var(--text-muted); }
+        .step-list li { margin-bottom: 8px; }
+
+        /* Code */
+        .code-showcase { display: flex; flex-direction: column; gap: 30px; }
+        .code-container { background: #1e1e1e; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-lg); }
+        .code-header { background: #2d2d2d; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        .window-controls { display: flex; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .red { background: #ff5f56; } .yellow { background: #ffbd2e; } .green { background: #27c93f; }
+        .filename { color: #888; font-family: var(--font-code); font-size: 0.85rem; }
+        .action-btn { background: rgba(255,255,255,0.1); border: none; color: white; padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; }
+        .action-btn:hover { background: rgba(255,255,255,0.2); }
+        pre { margin: 0; padding: 20px; overflow-x: auto; }
+        code { font-family: var(--font-code); color: #e0e0e0; font-size: 0.9rem; line-height: 1.5; }
+        footer { text-align: center; margin-top: 60px; color: var(--text-muted); opacity: 0.7; }
+
+        @media (max-width: 768px) {
+            .navbar { flex-direction: column; gap: 15px; }
+            .nav-menu { flex-direction: column; width: 100%; }
+            .split-layout, .arduino-hero, .info-stack { flex-direction: column; }
+            .arduino-hero { text-align: center; padding: 30px; }
+            .arduino-text { text-align: center; margin-bottom: 20px; }
+            .tutorial-card, .tutorial-card:nth-child(even), .detail-layout { flex-direction: column; }
+            .dropdown-menu { position: static; transform: none; box-shadow: none; background: transparent; border: none; text-align: center; margin-top: 0; }
+            .dropdown-menu::before { display: none; }
+            .dropdown-item { padding: 8px; }
+            .safety-grid { grid-template-columns: 1fr; }
+        }
+        
+    </style>
+</head>
+<body>
+    <div class="background-decor"></div>
+    <div id="app">
+        
+        <nav class="navbar glass-panel">
+            <div class="nav-brand">
+                <img src="assets/images/logo-mdk.png" alt="MDK Logo" class="nav-logo-img">
+                <span class="brand-text">MicroDevKit</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#" data-go-to="page-welcome" class="nav-link active">Home</a></li>
+                <li><a href="#" data-go-to="page-intro" class="nav-link">About</a></li>
+                <li><a href="#" data-go-to="page-microcontrollers" class="nav-link">Microcontrollers</a></li>
+                <li class="dropdown">
+                    <span class="nav-link dropdown-toggle" id="nav-components">Components <span class="arrow-icon">▼</span></span>
+                    <div class="dropdown-menu">
+                        <a href="#" data-go-to="page-components" class="dropdown-item">Basic Components</a>
+                        <a href="#" data-go-to="page-advanced" class="dropdown-item">Advanced Components</a>
+                    </div>
+                </li>
+                <li><a href="#" data-go-to="page-connections" class="nav-link">Circuits</a></li>
+                <li><a href="#" data-go-to="page-code" class="nav-link">Code</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <section class="page active-page" id="page-welcome">
+                <header class="hero-section" style="margin-top: 100px;">
+                    <h1>Master the <span class="gradient-text">Microcontroller</span></h1>
+                    <p class="subtitle">Your interactive guide to components, connections, and coding.</p>
+                    <button class="btn btn-primary btn-lg" data-go-to="page-intro">Start Learning →</button>
+                </header>
+            </section>
+
+            <section class="page" id="page-intro">
+                
+                <div class="arduino-hero">
+                    <div class="arduino-text">
+                        <h2>MicroDevKit: Advanced<br>Microcontroller-Based<br>Training Kit</h2>
+                        <p>
+                            A comprehensive educational platform designed to facilitate hands-on learning and experimentation with microcontroller applications and embedded systems. 
+                            <br><br>
+                            It combines multiple components—LEDs, motors, sensors, and wireless communication modules—into one compact system for efficient learning.
+                        </p>
+                        <button class="btn btn-arduino" data-go-to="page-microcontrollers">Choose Your Board</button>
+                    </div>
+                    <div class="arduino-image">
+                        <img src="assets/images/tc_hero_board.png" alt="MicroDevKit Board">
+                    </div>
+                </div>
+
+                <span class="section-label">Important Guidelines</span>
+                <div class="safety-grid">
+                    <div class="safety-card">
+                        <div class="safety-icon">⚡</div>
+                        <div class="safety-text">
+                            <h4>Power Off First</h4>
+                            <p>Always power off the integrated tablet after disconnecting components to prevent shortages.</p>
+                        </div>
+                    </div>
+                    <div class="safety-card">
+                        <div class="safety-icon">🔌</div>
+                        <div class="safety-text">
+                            <h4>Correct Power</h4>
+                            <p>Use only the recommended power adapter or USB supply to avoid frying the board.</p>
+                        </div>
+                    </div>
+                    <div class="safety-card">
+                        <div class="safety-icon">💧</div>
+                        <div class="safety-text">
+                            <h4>Environment</h4>
+                            <p>Keep away from water, dust, and direct sunlight. Electronics hate moisture.</p>
+                        </div>
+                    </div>
+                    <div class="safety-card">
+                        <div class="safety-icon">🖐️</div>
+                        <div class="safety-text">
+                            <h4>ESD Safe</h4>
+                            <p>Handle modules carefully. Touch metal before components to discharge static electricity.</p>
+                        </div>
+                    </div>
+                    <div class="safety-card">
+                        <div class="safety-icon">🛠️</div>
+                        <div class="safety-text">
+                            <h4>No Modifications</h4>
+                            <p>Do not attempt to modify or disassemble the main components without authorization.</p>
+                        </div>
+                    </div>
+                    <div class="safety-card">
+                        <div class="safety-icon">🔥</div>
+                        <div class="safety-text">
+                            <h4>Heat Sources</h4>
+                            <p>Do not install or assemble wires near radiators, heat registers, or stoves.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <span class="section-label">Technical Specifications</span>
+                <div class="specs-container">
+                    <table class="specs-table">
+                        <thead>
+                            <tr>
+                                <th>Specification</th>
+                                <th>Requirement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Operating System</td>
+                                <td>Windows, macOS, or Linux</td>
+                            </tr>
+                            <tr>
+                                <td>Memory (RAM)</td>
+                                <td>Minimum 2GB Required</td>
+                            </tr>
+                            <tr>
+                                <td>Connectivity</td>
+                                <td>Standard USB-A or USB-C Port</td>
+                            </tr>
+                            <tr>
+                                <td>Software</td>
+                                <td>Arduino IDE (2.0 or later)</td>
+                            </tr>
+                            <tr>
+                                <td>Optional Device</td>
+                                <td>PC or Laptop for Coding</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="nav-footer">
+                    <button class="btn btn-secondary back-btn">← Home</button>
+                    <button class="btn btn-primary" data-go-to="page-microcontrollers">Next: Microcontrollers →</button>
+                </div>
+            </section>
+
+            <section class="page" id="page-microcontrollers">
+                <div class="section-header">
+                    <h2>Microcontrollers</h2>
+                    <p>The brains of your project. Choose your platform.</p>
+                </div>
+                <div class="card-grid">
+                    <div class="tech-card component-trigger" data-comp-name="Arduino Uno" data-comp-img="assets/images/components/tc_comp_arduino.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_arduino.png" alt="Arduino Uno" /></div><h3>Arduino Uno</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="ESP32" data-comp-img="assets/images/components/tc_comp_esp32.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_esp32.png" alt="ESP32" /></div><h3>ESP32</h3></div>
+                </div>
+                <div class="nav-footer">
+                    <button class="btn btn-secondary back-btn">← Intro</button>
+                    <button class="btn btn-primary" data-go-to="page-components">Basic Components →</button>
+                </div>
+            </section>
+
+            <section class="page" id="page-components">
+                <div class="section-header">
+                    <h2>Basic Components</h2>
+                    <p>The building blocks of your first circuit.</p>
+                </div>
+                <div class="card-grid">
+                    <div class="tech-card component-trigger" data-comp-name="Breadboard" data-comp-img="assets/images/components/tc_comp_breadboard.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_breadboard.png" alt="Breadboard" /></div><h3>Breadboard</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="LED" data-comp-img="assets/images/components/tc_comp_led.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_led.png" alt="LED" /></div><h3>LED</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="Push Button" data-comp-img="assets/images/components/tc_comp_button.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_button.png" alt="Button" /></div><h3>Push Button</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="Potentiometer" data-comp-img="assets/images/components/tc_comp_pot.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_pot.png" alt="Potentiometer" /></div><h3>Potentiometer</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="Active Buzzer" data-comp-img="assets/images/components/tc_comp_buzzer_active.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_buzzer_active.png" alt="Active Buzzer" /></div><h3>Active Buzzer</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="Passive Buzzer" data-comp-img="assets/images/components/tc_comp_buzzer_passive.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_buzzer_passive.png" alt="Passive Buzzer" /></div><h3>Passive Buzzer</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="7 Segment" data-comp-img="assets/images/components/tc_comp_7segment.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_7segment.png" alt="7 Segment" /></div><h3>7 Segment</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="Servo Motor" data-comp-img="assets/images/components/tc_comp_servo.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_servo.png" alt="Servo Motor" /></div><h3>Servo Motor</h3></div>
+                </div>
+                <div class="nav-footer">
+                    <button class="btn btn-secondary back-btn">← Controllers</button>
+                    <button class="btn btn-primary" data-go-to="page-advanced">Advanced Modules →</button>
+                </div>
+            </section>
+
+            <section class="page" id="page-advanced">
+                <div class="section-header">
+                    <h2>Advanced Modules</h2>
+                    <p>Level up with wireless communication and smart sensors.</p>
+                </div>
+                <div class="card-grid">
+                    <div class="tech-card component-trigger" data-comp-name="LoRa Module" data-comp-img="assets/images/components/tc_comp_lora.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_lora.png" alt="LoRa Module" /></div><h3>LoRa Module</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="Ultrasonic" data-comp-img="assets/images/components/tc_comp_ultrasonic.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_ultrasonic.png" alt="Ultrasonic Sensor" /></div><h3>Ultrasonic Sensor</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="RFID" data-comp-img="assets/images/components/tc_comp_rfid.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_rfid.png" alt="RFID" /></div><h3>RFID Module</h3></div>
+                    <div class="tech-card component-trigger" data-comp-name="LCD Display" data-comp-img="assets/images/components/tc_comp_lcd.png"><div class="card-img-wrapper"><img src="assets/images/components/tc_comp_lcd.png" alt="LCD" /></div><h3>LCD Display</h3></div>
+                </div>
+                <div class="nav-footer">
+                    <button class="btn btn-secondary back-btn">← Basics</button>
+                    <button class="btn btn-primary" data-go-to="page-connections">Circuit Diagrams →</button>
+                </div>
+            </section>
+
+            <section class="page" id="page-component-detail">
+                <button class="btn btn-text back-btn">← Back to Grid</button>
+                <div class="detail-layout glass-panel">
+                    <div class="detail-image"><img id="comp-img" src="" alt="Component Image" /></div>
+                    <div class="detail-info">
+                        <h2 id="comp-name">Component Name</h2>
+                        <div class="divider"></div>
+                        <div id="comp-desc"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-connections">
+                <div class="section-header">
+                    <h2>Circuit Laboratory</h2>
+                    <p>Mastering hardware connections. Open a section below.</p>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="accordion-item glass-panel">
+                        <button type="button" class="accordion-trigger category-trigger" aria-expanded="false" aria-controls="circuits-basic">
+                            <span><span class="step-badge">A</span> Basic Circuits (Individual Components)</span>
+                            <span class="icon-chevron"></span>
+                        </button>
+                        
+                        <div id="circuits-basic" class="accordion-content" role="region">
+                            <div class="content-wrapper tutorial-wrapper">
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>1. LED (Light)</h3>
+                                        <p><strong>Goal:</strong> Turn on an LED safely.</p>
+                                        <ol class="step-list">
+                                            <li>Connect Arduino <strong>5V</strong> pin to the Red (+) rail of your breadboard.</li>
+                                            <li>Connect Arduino <strong>GND</strong> pin to the Blue (-) rail.</li>
+                                            <li>Insert the LED. The <strong>Long Leg</strong> is the Anode (+). The <strong>Short Leg</strong> is the Cathode (-).</li>
+                                            <li>Connect the <strong>Long Leg (+)</strong> to Arduino Pin 13 using a 220Ω resistor in between.</li>
+                                            <li>Connect the <strong>Short Leg (-)</strong> directly to the Blue GND rail.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_led.png" alt="LED Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>2. Push Button</h3>
+                                        <p><strong>Goal:</strong> Read a button press.</p>
+                                        <ol class="step-list">
+                                            <li>Place the button across the middle gap of the breadboard.</li>
+                                            <li>Connect <strong>one leg</strong> of the button to Arduino Digital Pin 2.</li>
+                                            <li>Connect the <strong>diagonally opposite leg</strong> (or the one next to it) to the Blue GND rail.</li>
+                                            <li><em>Note:</em> We use the Internal Pull-up resistor in the code, so no external resistor is needed here.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_button.png" alt="Button Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>3. Potentiometer</h3>
+                                        <p><strong>Goal:</strong> Read an analog value (Knob).</p>
+                                        <ol class="step-list">
+                                            <li>The Potentiometer has 3 pins. Place it on the breadboard.</li>
+                                            <li>Connect the <strong>Left Pin</strong> to the Red (+) 5V rail.</li>
+                                            <li>Connect the <strong>Right Pin</strong> to the Blue (-) GND rail.</li>
+                                            <li>Connect the <strong>Middle Pin (Wiper)</strong> to Arduino Analog Pin A0.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_pot.png" alt="Potentiometer Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>4. Active Buzzer</h3>
+                                        <p><strong>Goal:</strong> Make a beep sound.</p>
+                                        <ol class="step-list">
+                                            <li>Identify the <strong>Long Leg (+)</strong> and Short Leg (-).</li>
+                                            <li>Connect the <strong>Long Leg (+)</strong> to Arduino Pin 8.</li>
+                                            <li>Connect the <strong>Short Leg (-)</strong> to the Blue GND rail.</li>
+                                            <li><em>Tip:</em> Active buzzers have a sticker on top labeled "Remove after washing".</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_buzzer_active.png" alt="Active Buzzer Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>5. Passive Buzzer</h3>
+                                        <p><strong>Goal:</strong> Play a melody.</p>
+                                        <ol class="step-list">
+                                            <li>Similar to the Active buzzer, identify the Positive (+) and Negative (-) terminals.</li>
+                                            <li>Connect the <strong>Positive (+)</strong> pin to Arduino Pin 8.</li>
+                                            <li>Connect the <strong>Negative (-)</strong> pin to the Blue GND rail.</li>
+                                            <li>Unlike the active buzzer, this requires PWM signals (code) to generate sound.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_buzzer_passive.png" alt="Passive Buzzer Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>6. Ultrasonic Sensor (HC-SR04)</h3>
+                                        <p><strong>Goal:</strong> Measure distance.</p>
+                                        <ol class="step-list">
+                                            <li><strong>VCC Pin:</strong> Connect to 5V rail.</li>
+                                            <li><strong>GND Pin:</strong> Connect to GND rail.</li>
+                                            <li><strong>Trig Pin:</strong> Connect to Arduino Pin 9.</li>
+                                            <li><strong>Echo Pin:</strong> Connect to Arduino Pin 10.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_ultrasonic.png" alt="Ultrasonic Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>7. LCD Display (I2C Mode)</h3>
+                                        <p><strong>Goal:</strong> Wire up the display using only 4 wires.</p>
+                                        <ol class="step-list">
+                                            <li><strong>GND:</strong> Connect to GND rail.</li>
+                                            <li><strong>VCC:</strong> Connect to 5V rail.</li>
+                                            <li><strong>SDA (Data):</strong> Connect to Arduino Pin <strong>A4</strong>.</li>
+                                            <li><strong>SCL (Clock):</strong> Connect to Arduino Pin <strong>A5</strong>.</li>
+                                            <li><em>Note:</em> If you don't see text, turn the blue potentiometer on the back of the I2C module with a screwdriver.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_lcd.png" alt="LCD Circuit" class="responsive-img" style="max-height:250px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>8. Servo Sweep</h3>
+                                        <p><strong>Goal:</strong> Rotate the arm.</p>
+                                        <ol class="step-list">
+                                            <li><strong>Brown Wire:</strong> Connect to GND.</li>
+                                            <li><strong>Red Wire:</strong> Connect to 5V.</li>
+                                            <li><strong>Orange Wire (Signal):</strong> Connect to Arduino Pin 9.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_servo.png" alt="Servo Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>9. RFID Reader (RC522)</h3>
+                                        <p><strong>Goal:</strong> Read the unique ID of a card/tag.</p>
+                                        <ol class="step-list">
+                                            <li><strong>VCC (3.3V):</strong> Connect to 3.3V (NOT 5V!).</li>
+                                            <li><strong>RST (Reset):</strong> Connect to Pin 9.</li>
+                                            <li><strong>GND:</strong> Connect to GND.</li>
+                                            <li><strong>MISO:</strong> Connect to Pin 12.</li>
+                                            <li><strong>MOSI:</strong> Connect to Pin 11.</li>
+                                            <li><strong>SCK:</strong> Connect to Pin 13.</li>
+                                            <li><strong>SDA (SS):</strong> Connect to Pin 10.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_rfid.png" alt="RFID Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>10. LoRa Link (Sender & Receiver)</h3>
+                                        <p><strong>Goal:</strong> Send text wirelessly.</p>
+                                        <p><strong>Requirement:</strong> You need <strong>2x Arduinos</strong> and <strong>2x LoRa Modules</strong>. Wire BOTH of them exactly the same way:</p>
+                                        <ol class="step-list">
+                                            <li><strong>VCC (3.3V):</strong> Connect to 3.3V (NOT 5V!).</li>
+                                            <li><strong>GND:</strong> Connect to GND.</li>
+                                            <li><strong>NSS (Select):</strong> Connect to Pin 10.</li>
+                                            <li><strong>MOSI:</strong> Connect to Pin 11.</li>
+                                            <li><strong>MISO:</strong> Connect to Pin 12.</li>
+                                            <li><strong>SCK:</strong> Connect to Pin 13.</li>
+                                            <li><strong>RST:</strong> Connect to Pin 9.</li>
+                                            <li><strong>DIO0:</strong> Connect to Pin 2.</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_lora.png" alt="LoRa Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+
+                                <div class="tutorial-card">
+                                    <div class="tutorial-text">
+                                        <h3>11. 7-Segment Display (0-9 Count)</h3>
+                                        <p><strong>Goal:</strong> Display numbers from 0 to 9.</p>
+                                        <ol class="step-list">
+                                            <li><strong>Identify Pins:</strong> A 7-segment has pins A, B, C, D, E, F, G, and DP (Dot).</li>
+                                            <li><strong>Wiring (a-g):</strong> Connect pin <strong>a</strong> to Arduino Pin 2, <strong>b</strong> to 3, <strong>c</strong> to 4, <strong>d</strong> to 5, <strong>e</strong> to 6, <strong>f</strong> to 7, <strong>g</strong> to 8.</li>
+                                            <li><strong>Common Pin:</strong> Connect the Common pin (middle pin) to GND through a 220Ω resistor. (Assuming Common Cathode).</li>
+                                        </ol>
+                                    </div>
+                                    <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_basic_7segment.png" alt="7 Segment Circuit" class="responsive-img" style="max-height:200px" /></div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item glass-panel">
+                        <button type="button" class="accordion-trigger category-trigger" aria-expanded="false" aria-controls="circuits-advanced">
+                            <span><span class="step-badge">A</span> Advanced Circuits (Combined Projects)</span>
+                            <span class="icon-chevron"></span>
+                        </button>
+
+                        <div id="circuits-advanced" class="accordion-content" role="region">
+                            <div class="content-wrapper">
+                                <h3 style="margin: 0 0 20px; color: var(--primary);">Arduino Uno Combinations</h3>
+                                <div class="tutorial-wrapper">
+                                    <div class="tutorial-card">
+                                        <div class="tutorial-text">
+                                            <h3>Smart Night Light</h3>
+                                            <p><strong>Combo:</strong> LED + Potentiometer + Button</p>
+                                            <ol class="step-list">
+                                                <li><strong>LED:</strong> Connect Long Leg (+) to Pin 9 (PWM) via 220Ω resistor. Connect Short Leg to GND.</li>
+                                                <li><strong>Button:</strong> Connect one leg to Pin 2. Connect the opposite leg to GND.</li>
+                                                <li><strong>Potentiometer:</strong> Connect Left/Right pins to 5V and GND. Connect the Middle Wiper to Pin A0.</li>
+                                            </ol>
+                                        </div>
+                                        <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_adv_nightlight.png" alt="Night Light Circuit" class="diagram-img" /></div>
+                                    </div>
+                                    <div class="tutorial-card">
+                                        <div class="tutorial-text">
+                                            <h3>Proximity Alarm</h3>
+                                            <p><strong>Combo:</strong> Ultrasonic + Active Buzzer</p>
+                                            <ol class="step-list">
+                                                <li><strong>Ultrasonic:</strong> VCC->5V, GND->GND, Trig->Pin 7, Echo->Pin 6.</li>
+                                                <li><strong>Buzzer:</strong> Connect Positive (+) leg to Pin 10. Connect Negative (-) leg to GND.</li>
+                                            </ol>
+                                        </div>
+                                        <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_adv_alarm.png" alt="Alarm Circuit" class="diagram-img" /></div>
+                                    </div>
+                                    
+                                    <div class="tutorial-card">
+                                        <div class="tutorial-text">
+                                            <h3>LoRa Messenger (Receiver)</h3>
+                                            <p><strong>Combo:</strong> LoRa (Ra-02) + LCD Display</p>
+                                            <ol class="step-list">
+                                                <li><strong>LCD:</strong> VCC->5V, GND->GND, SDA->A4, SCL->A5.</li>
+                                                <li><strong>LoRa Power (WARNING):</strong> VCC -> <strong>3.3V</strong> (Not 5V!). GND -> GND.</li>
+                                                <li><strong>LoRa SPI:</strong> MISO->D12, MOSI->D11, SCK->D13.</li>
+                                                <li><strong>LoRa Control:</strong> NSS->D10, <strong>RST->D9</strong>, DIO0->D2.</li>
+                                            </ol>
+                                        </div>
+                                        <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_adv_lora_lcd.png" alt="LoRa LCD Circuit" class="diagram-img" /></div>
+                                    </div>
+                                </div>
+
+                                <h3 style="margin: 40px 0 20px; color: var(--accent);">ESP32 Wireless Combinations</h3>
+                                <div class="tutorial-wrapper">
+                                    <div class="tutorial-card">
+                                        <div class="tutorial-text">
+                                            <h3>IoT Web Server</h3>
+                                            <p><strong>Combo:</strong> ESP32 + LED</p>
+                                            <ol class="step-list">
+                                                <li><strong>LED:</strong> Connect the Long Leg (+) to GPIO 2 (D2) via a resistor.</li>
+                                                <li>Connect the Short Leg (-) to a GND pin on the ESP32.</li>
+                                                <li>Power the ESP32 via USB.</li>
+                                            </ol>
+                                        </div>
+                                        <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_adv_webserver.png" alt="Web Server Circuit" class="diagram-img" /></div>
+                                    </div>
+                                    <div class="tutorial-card">
+                                        <div class="tutorial-text">
+                                            <h3>RFID Access System</h3>
+                                            <p><strong>Combo:</strong> ESP32 + RFID (RC522) + LEDs</p>
+                                            <ol class="step-list">
+                                                <li><strong>Power:</strong> Connect RFID 3.3V to ESP32 3.3V (NOT 5V!). GND to GND.</li>
+                                                <li><strong>SPI Pins:</strong> SDA->D5, SCK->D18, MOSI->D23, MISO->D19.</li>
+                                                <li><strong>Status LEDs:</strong> Green LED to D4, Red LED to D2 (both with resistors to GND).</li>
+                                            </ol>
+                                        </div>
+                                        <div class="tutorial-visual"><img src="assets/images/circuits/tc_circ_adv_rfid.png" alt="RFID Circuit" class="diagram-img" /></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="nav-footer">
+                    <button class="btn btn-secondary back-btn">← Advanced</button>
+                    <button class="btn btn-primary" data-go-to="page-code">Get The Code →</button>
+                </div>
+            </section>
+
+            <section class="page" id="page-code">
+                <div class="section-header">
+                    <h2>Code Laboratory</h2>
+                    <p>Copy these examples to your Arduino IDE.</p>
+                </div>
+                
+                <div class="accordion-group">
+                    <div class="accordion-item glass-panel">
+                        <button type="button" class="accordion-trigger category-trigger" aria-expanded="false" aria-controls="code-basic">
+                            <span><span class="step-badge">A</span> Basic Code (Individual Use)</span>
+                            <span class="icon-chevron"></span>
+                        </button>
+                        <div id="code-basic" class="accordion-content" role="region">
+                            <div class="content-wrapper code-showcase">
+                                <div class="code-container"><div class="code-header"><span class="filename">1_Blink.ino</span><button class="action-btn copy-btn" data-target="b1">Copy</button></div><pre><code id="b1" class="language-arduino">/* 1. LED Blink */
+void setup() { pinMode(13, OUTPUT); }
+void loop() { digitalWrite(13, HIGH); delay(1000); digitalWrite(13, LOW); delay(1000); }</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">2_Button.ino</span><button class="action-btn copy-btn" data-target="b2">Copy</button></div><pre><code id="b2" class="language-arduino">/* 2. Read Button */
+void setup() { Serial.begin(9600); pinMode(2, INPUT_PULLUP); }
+void loop() { Serial.println(digitalRead(2)); delay(100); }</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">3_Potentiometer.ino</span><button class="action-btn copy-btn" data-target="b3">Copy</button></div><pre><code id="b3" class="language-arduino">/* 3. Read Potentiometer */
+void setup() { Serial.begin(9600); }
+void loop() { Serial.println(analogRead(A0)); delay(100); }</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">4_ActiveBuzzer.ino</span><button class="action-btn copy-btn" data-target="b4">Copy</button></div><pre><code id="b4" class="language-arduino">/* 4. Active Buzzer (Beep) */
+void setup() { pinMode(8, OUTPUT); }
+void loop() { digitalWrite(8, HIGH); delay(500); digitalWrite(8, LOW); delay(500); }</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">5_PassiveBuzzer.ino</span><button class="action-btn copy-btn" data-target="b5">Copy</button></div><pre><code id="b5" class="language-arduino">/* 5. Passive Buzzer (Melody) */
+void setup() { }
+void loop() { tone(8, 440); delay(500); noTone(8); delay(500); }</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">6_Ultrasonic.ino</span><button class="action-btn copy-btn" data-target="b6">Copy</button></div><pre><code id="b6" class="language-arduino">/* 6. Ultrasonic Sensor (Robust) */
+#define trig 9
+#define echo 10
+void setup() { Serial.begin(9600); pinMode(trig, OUTPUT); pinMode(echo, INPUT); }
+void loop() {
+  digitalWrite(trig, LOW); delayMicroseconds(2);
+  digitalWrite(trig, HIGH); delayMicroseconds(10); digitalWrite(trig, LOW);
+  
+  // Timeout set to 30ms (max range ~5 meters) to prevent freezing
+  long dur = pulseIn(echo, HIGH, 30000); 
+  
+  if (dur == 0) {
+    Serial.println("Out of range or disconnected");
+  } else {
+    Serial.print("Distance: "); Serial.println(dur * 0.034 / 2); 
+  }
+  delay(500);
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">7_LCD_I2C.ino</span><button class="action-btn copy-btn" data-target="b7">Copy</button></div><pre><code id="b7" class="language-arduino">/* 7. LCD I2C Hello World */
+// REQUIRES LIBRARY: Go to Sketch > Include Library > Manage Libraries
+// Search for "LiquidCrystal I2C" by Frank de Brabander and install it.
+
+#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal_I2C.h&gt;
+
+// Set the LCD address to 0x27 for a 16 chars and 2 line display
+// If 0x27 doesn't work, try 0x3F
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  lcd.init();      // Initialize the LCD
+  lcd.backlight(); // Turn on the backlight
+  lcd.print("Hello World!");
+}
+
+void loop() {
+  // Nothing here
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">8_ESP32_WiFi.ino</span><button class="action-btn copy-btn" data-target="b8">Copy</button></div><pre><code id="b8" class="language-arduino">/* 8. ESP32 WiFi Scanner */
+#include "WiFi.h"
+void setup() { 
+  Serial.begin(115200); 
+  WiFi.mode(WIFI_STA); 
+  WiFi.disconnect(); // Clear cache
+  delay(100); 
+}
+void loop() {
+  Serial.println("Scanning...");
+  int n = WiFi.scanNetworks();
+  if (n == 0) Serial.println("No networks found");
+  else {
+    Serial.print(n); Serial.println(" networks found");
+    for (int i = 0; i < n; ++i) {
+      Serial.print(i + 1); Serial.print(": ");
+      Serial.print(WiFi.SSID(i)); Serial.print(" (");
+      Serial.print(WiFi.RSSI(i)); Serial.println(")");
+    }
+  }
+  delay(5000);
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">9_ServoSweep.ino</span><button class="action-btn copy-btn" data-target="b9">Copy</button></div><pre><code id="b9" class="language-arduino">/* 9. Servo Sweep */
+#include &lt;Servo.h&gt;
+Servo myservo;
+void setup() { myservo.attach(9); }
+void loop() {
+  for (int pos = 0; pos <= 180; pos += 1) { myservo.write(pos); delay(15); }
+  for (int pos = 180; pos >= 0; pos -= 1) { myservo.write(pos); delay(15); }
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">10_RFID_Read.ino</span><button class="action-btn copy-btn" data-target="b10">Copy</button></div><pre><code id="b10" class="language-arduino">/* 10. RFID Reader (Basic) */
+// Install Library: "MFRC522" by GithubCommunity
+#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define RST_PIN 9
+#define SS_PIN 10
+MFRC522 rfid(SS_PIN, RST_PIN);
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+  Serial.println("Scan a card...");
+}
+
+void loop() {
+  // Check for new card
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+
+  // Print UID
+  Serial.print("Card UID: ");
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    Serial.print(rfid.uid.uidByte[i] < 0x10 ? " 0" : " ");
+    Serial.print(rfid.uid.uidByte[i], HEX);
+  }
+  Serial.println();
+  
+  // Halt to prevent reading same card twice instantly
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">11_LoRa_Sender.ino</span><button class="action-btn copy-btn" data-target="b11">Copy</button></div><pre><code id="b11" class="language-arduino">/* 11. LoRa Sender (Unit 1) */
+// Install Library: "LoRa" by Sandeep Mistry
+#include &lt;SPI.h&gt;
+#include &lt;LoRa.h&gt;
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("LoRa Sender");
+  // Frequency: 433E6 (Asia/Europe), 915E6 (US)
+  if (!LoRa.begin(433E6)) {
+    Serial.println("Starting LoRa failed!");
+    while (1);
+  }
+}
+
+void loop() {
+  Serial.print("Sending packet: ");
+  Serial.println("Hello");
+
+  // Send packet
+  LoRa.beginPacket();
+  LoRa.print("Hello from Arduino");
+  LoRa.endPacket();
+
+  delay(1000);
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">12_LoRa_Receiver.ino</span><button class="action-btn copy-btn" data-target="b12">Copy</button></div><pre><code id="b12" class="language-arduino">/* 12. LoRa Receiver (Unit 2) */
+// Install Library: "LoRa" by Sandeep Mistry
+#include &lt;SPI.h&gt;
+#include &lt;LoRa.h&gt;
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("LoRa Receiver");
+  if (!LoRa.begin(433E6)) {
+    Serial.println("Starting LoRa failed!");
+    while (1);
+  }
+}
+
+void loop() {
+  int packetSize = LoRa.parsePacket();
+  if (packetSize) {
+    Serial.print("Received packet: '");
+    while (LoRa.available()) {
+      Serial.print((char)LoRa.read());
+    }
+    Serial.println("'");
+  }
+}</code></pre></div>
+                                
+                                <div class="code-container"><div class="code-header"><span class="filename">13_7Segment.ino</span><button class="action-btn copy-btn" data-target="b13">Copy</button></div><pre><code id="b13" class="language-arduino">/* 13. 7-Segment Counter (0-9) */
+// Connect segments a,b,c,d,e,f,g to pins 2,3,4,5,6,7,8
+byte num[10][7] = { 
+  {1,1,1,1,1,1,0}, // 0
+  {0,1,1,0,0,0,0}, // 1
+  {1,1,0,1,1,0,1}, // 2
+  {1,1,1,1,0,0,1}, // 3
+  {0,1,1,0,0,1,1}, // 4
+  {1,0,1,1,0,1,1}, // 5
+  {1,0,1,1,1,1,1}, // 6
+  {1,1,1,0,0,0,0}, // 7
+  {1,1,1,1,1,1,1}, // 8
+  {1,1,1,1,0,1,1}  // 9
+};
+
+void setup() { 
+  for(int i=2; i<=8; i++) pinMode(i, OUTPUT); 
+}
+
+void loop() {
+  for(int count = 0; count <= 9; count++) { // Counts 0 to 9
+    for(int pin = 0; pin < 7; pin++) {
+      digitalWrite(pin + 2, num[count][pin]);
+    }
+    delay(1000);
+  }
+}</code></pre></div>
+                                
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item glass-panel">
+                        <button type="button" class="accordion-trigger category-trigger" aria-expanded="false" aria-controls="code-advanced">
+                            <span><span class="step-badge">A</span> Advanced Code (Combinations)</span>
+                            <span class="icon-chevron"></span>
+                        </button>
+                        <div id="code-advanced" class="accordion-content" role="region">
+                            <div class="content-wrapper code-showcase">
+                                <div class="code-container"><div class="code-header"><span class="filename">Adv_NightLight.ino</span><button class="action-btn copy-btn" data-target="c1">Copy</button></div><pre><code id="c1" class="language-arduino">/* Project 1: Smart Night Light */
+const int ledPin = 9; const int btnPin = 2; const int potPin = A0;
+bool systemState = false; int lastButtonState = HIGH;
+void setup() { pinMode(ledPin, OUTPUT); pinMode(btnPin, INPUT_PULLUP); }
+void loop() {
+  int btnState = digitalRead(btnPin);
+  // Simple Debounce
+  if (btnState == LOW && lastButtonState == HIGH) { 
+    systemState = !systemState; 
+    delay(200); // Increased delay to prevent double-toggling
+  }
+  lastButtonState = btnState;
+  
+  if (systemState) { 
+    int val = analogRead(potPin); 
+    // NOTE: On Arduino Uno, val is 0-1023. On ESP32, it's 0-4095.
+    // map(value, fromLow, fromHigh, toLow, toHigh)
+    analogWrite(ledPin, map(val, 0, 1023, 0, 255)); 
+  } else { 
+    analogWrite(ledPin, 0); 
+  }
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">Adv_Alarm.ino</span><button class="action-btn copy-btn" data-target="c2">Copy</button></div><pre><code id="c2" class="language-arduino">/* Project 2: Proximity Alarm */
+#define TRIG 7
+#define ECHO 6
+#define BUZZ 10
+void setup() { pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT); pinMode(BUZZ, OUTPUT); }
+void loop() {
+  digitalWrite(TRIG, LOW); delayMicroseconds(2); digitalWrite(TRIG, HIGH); delayMicroseconds(10); digitalWrite(TRIG, LOW);
+  int dist = pulseIn(ECHO, HIGH) * 0.034 / 2;
+  if (dist < 10) tone(BUZZ, 1000); else noTone(BUZZ);
+  delay(100);
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">Adv_LoRa_Messenger.ino</span><button class="action-btn copy-btn" data-target="c3">Copy</button></div><pre><code id="c3" class="language-arduino">/* Project 3: LoRa Messenger (Receiver) */
+// Libraries Needed: "LoRa" by Sandeep Mistry, "LiquidCrystal I2C"
+#include &lt;SPI.h&gt;
+#include &lt;LoRa.h&gt;
+#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal_I2C.h&gt;
+
+// Initialize LCD (Address 0x27)
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  Serial.begin(9600);
+  lcd.init(); lcd.backlight();
+  lcd.print("LoRa Listening...");
+  
+  // Initialize LoRa at 433 MHz
+  if (!LoRa.begin(433E6)) {
+    lcd.setCursor(0,1); lcd.print("LoRa Failed!");
+    while (1);
+  }
+}
+
+void loop() {
+  int packetSize = LoRa.parsePacket();
+  if (packetSize) {
+    // Read packet
+    String incoming = "";
+    while (LoRa.available()) {
+      incoming += (char)LoRa.read();
+    }
+    
+    // Display on LCD
+    lcd.clear();
+    lcd.setCursor(0, 0); lcd.print("Msg Received:");
+    lcd.setCursor(0, 1); lcd.print(incoming);
+  }
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">Adv_WiFiControl.ino</span><button class="action-btn copy-btn" data-target="ac1">Copy</button></div><pre><code id="ac1" class="language-arduino">/* Project 6: ESP32 Web Server (Safe) */
+#include &lt;WiFi.h&gt;
+const char* ssid = "YOUR_WIFI"; const char* password = "YOUR_PASS";
+WiFiServer server(80);
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, OUTPUT); 
+  WiFi.begin(ssid, password);
+  
+  // Safety Timeout: Don't freeze if WiFi is down
+  int timeout = 0;
+  while (WiFi.status() != WL_CONNECTED && timeout < 20) { 
+    delay(500); Serial.print("."); timeout++;
+  }
+  
+  if(WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nConnected! IP: "); Serial.println(WiFi.localIP());
+    server.begin();
+  } else {
+    Serial.println("\nWiFi Failed. Check credentials.");
+  }
+}
+
+void loop() {
+  WiFiClient client = server.available();
+  if (client) {
+    String request = client.readStringUntil('\r');
+    if (request.indexOf("GET /on") >= 0) digitalWrite(2, HIGH);
+    if (request.indexOf("GET /off") >= 0) digitalWrite(2, LOW);
+    client.println("HTTP/1.1 200 OK"); 
+    client.stop();
+  }
+}</code></pre></div>
+                                <div class="code-container"><div class="code-header"><span class="filename">Adv_RFID.ino</span><button class="action-btn copy-btn" data-target="ac2">Copy</button></div><pre><code id="ac2" class="language-arduino">/* Project 7: RFID Access */
+#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+MFRC522 rfid(5, 22); // SS, RST
+void setup() { SPI.begin(); rfid.PCD_Init(); pinMode(4, OUTPUT); pinMode(2, OUTPUT); }
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+  digitalWrite(4, HIGH); delay(1000); digitalWrite(4, LOW);
+  rfid.PICC_HaltA();
+}</code></pre></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="nav-footer">
+                    <button class="btn btn-secondary back-btn">← Circuits</button>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <small>© 2024 MicroDevKit Tutorial | Designed for Education</small>
+        </footer>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const pages = Array.from(document.querySelectorAll('.page'));
+        const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+        const navComponentsParent = document.getElementById('nav-components');
+
+        // COMPONENT DATA
+        const componentData = {
+            "Breadboard": `<span class="detail-label">📝 Usage:</span><p>A construction base for prototyping electronics. It allows you to connect components temporarily without soldering.</p><span class="detail-label">✨ Perks:</span><p>Reusable, easy to fix mistakes, and perfect for testing ideas quickly.</p><span class="detail-warning">⚠️ Precaution:</span><p>Do not use high voltage or high current. Connections can sometimes be loose, causing unstable signals.</p>`,
+            "Arduino Uno": `<span class="detail-label">📝 Usage:</span><p>The "brain" of your project. It reads inputs (sensors) and controls outputs (LEDs, motors) based on your code.</p><span class="detail-label">✨ Perks:</span><p>Beginner-friendly, huge community support, and operates on standard 5V logic.</p><span class="detail-warning">⚠️ Precaution:</span><p>Never short 5V to GND (this will damage the board). Do not draw too much current from a single pin (max 40mA).</p>`,
+            "LED": `<span class="detail-label">📝 Usage:</span><p>Light Emitting Diode. Provides visual feedback, indicators, or lighting.</p><span class="detail-label">✨ Perks:</span><p>Low power consumption, long lifespan, and very cheap.</p><span class="detail-warning">⚠️ Precaution:</span><p><strong>ALWAYS</strong> use a resistor (220Ω - 1kΩ) in series. Connecting directly to power will burn it out instantly. Polarity matters (Long leg is +).</p>`,
+            "Push Button": `<span class="detail-label">📝 Usage:</span><p>A momentary switch that closes a circuit only while pressed. Used for user input.</p><span class="detail-label">✨ Perks:</span><p>Simple, reliable, and provides tactile feedback.</p><span class="detail-warning">⚠️ Precaution:</span><p>Inputs can "float" (read random values) if not connected to a pull-up or pull-down resistor. Use <code>INPUT_PULLUP</code> in code to fix this.</p>`,
+            "Potentiometer": `<span class="detail-label">📝 Usage:</span><p>A variable resistor (knob). Used for analog inputs like volume, brightness, or tuning.</p><span class="detail-label">✨ Perks:</span><p>Provides precise, continuous control over a value.</p><span class="detail-warning">⚠️ Precaution:</span><p>Do not connect the middle pin directly to power without resistance if the side pins are ground. It can cause a short circuit.</p>`,
+            "Active Buzzer": `<span class="detail-label">📝 Usage:</span><p>Produces a simple "beep" sound when powered. Great for alarms and notifications.</p><span class="detail-label">✨ Perks:</span><p>Very easy to use—just turn the pin HIGH to make sound.</p><span class="detail-warning">⚠️ Precaution:</span><p>Cannot play different notes or melodies. It only has one tone frequency.</p>`,
+            "Passive Buzzer": `<span class="detail-label">📝 Usage:</span><p>Acts like a small speaker. Used for playing melodies and specific musical notes.</p><span class="detail-label">✨ Perks:</span><p>Can create complex sounds, songs, and distinct alerts.</p><span class="detail-warning">⚠️ Precaution:</span><p>Requires a PWM signal (using the <code>tone()</code> function). Connecting it to steady DC power won't make sound.</p>`,
+            "7 Segment": `<span class="detail-label">📝 Usage:</span><p>An array of 7 LEDs arranged to display numerical digits (0-9).</p><span class="detail-label">✨ Perks:</span><p>High visibility and gives a classic "digital clock" look.</p><span class="detail-warning">⚠️ Precaution:</span><p>Requires 7 separate wires and resistors. Can use up a lot of pins on your Arduino.</p>`,
+            "Servo Motor": `<span class="detail-label">📝 Usage:</span><p>A motor that can rotate to a specific angle (usually 0 to 180 degrees) with high precision.</p><span class="detail-label">✨ Perks:</span><p>Great for robot arms, steering mechanisms, and opening flaps. Easy to control with the Servo library.</p><span class="detail-warning">⚠️ Precaution:</span><p>Brown wire is GND, Red is VCC (5V), Orange is Signal. Do not power heavy-duty servos directly from the Arduino; use an external battery.</p>`,
+            "ESP32": `<span class="detail-label">📝 Usage:</span><p>A powerful microcontroller with built-in Wi-Fi and Bluetooth. Used for IoT (Internet of Things) projects.</p><span class="detail-label">✨ Perks:</span><p>Dual-core processor, much faster than Arduino, and enables wireless control.</p><span class="detail-warning">⚠️ Precaution:</span><p>Operates on <strong>3.3V Logic</strong>. Connecting 5V sensors (like the Ultrasonic sensor above) directly to these pins without a voltage divider can destroy the chip.</p>`,
+            "LoRa Module": `<span class="detail-label">📝 Usage:</span><p>Long Range radio communication. Sends small data packets over kilometers without internet.</p><span class="detail-label">✨ Perks:</span><p>Incredible range and very low power consumption.</p><span class="detail-warning">⚠️ Precaution:</span><p><strong>CRITICAL:</strong> Never power up the module without the antenna attached. The reflected energy can destroy the transmitter chip instantly.</p>`,
+            "Ultrasonic": `<span class="detail-label">📝 Usage:</span><p>Measures distance by sending out sound waves and timing their echo (like a bat).</p><span class="detail-label">✨ Perks:</span><p>Non-contact measurement, works in the dark, and reasonably accurate for short distances.</p><span class="detail-warning">⚠️ Precaution:</span><p>Soft objects (fabric) can absorb sound and give false readings. Works best on hard, flat surfaces. Note: This is usually a 5V sensor!</p>`,
+            "RFID": `<span class="detail-label">📝 Usage:</span><p>Radio Frequency Identification. Reads data from key cards or tags wirelessly.</p><span class="detail-label">✨ Perks:</span><p>Secure, contactless entry systems (like hotel keys or office badges).</p><span class="detail-warning">⚠️ Precaution:</span><p>Sensitive to interference from metal surfaces. Usually requires 3.3V power, not 5V.</p>`,
+            "LCD Display": `<span class="detail-label">📝 Usage:</span><p>Liquid Crystal Display. Shows text, numbers, and custom characters (16 columns, 2 rows).</p><span class="detail-label">✨ Perks:</span><p>Displays clear information to the user without needing a computer screen.</p><span class="detail-warning">⚠️ Precaution:</span><p>If the screen is blank, adjust the contrast potentiometer on the back (or connected to VO). It is often just set too low.</p>`
+        };
+
+        function updateActiveNavLink(id) {
+            let componentsActive = false;
+
+            navLinks.forEach(link => {
+                const target = link.dataset.goTo;
+                if (target === id) {
+                    link.classList.add('active');
+                } else {
+                    link.classList.remove('active');
+                }
+                
+                // Check if we are inside a dropdown page
+                if ((id === 'page-components' || id === 'page-advanced') && (target === 'page-components' || target === 'page-advanced')) {
+                    componentsActive = true;
+                }
+            });
+
+            // Special handling for Parent Dropdown "Components"
+            if (navComponentsParent) {
+                if (componentsActive) navComponentsParent.classList.add('active');
+                else navComponentsParent.classList.remove('active');
+            }
+        }
+
+        function showPage(id) {
+            const targetPage = document.getElementById(id);
+            if (!targetPage) return;
+            
+            // 1. Hide all pages
+            pages.forEach(p => p.classList.remove('active-page'));
+            
+            // 2. Show target page
+            targetPage.classList.add('active-page');
+            updateActiveNavLink(id);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // 3. Try to update URL (Safety Block: Ignores errors if browser blocks it)
+            try {
+                history.replaceState({ page: id }, null, `#${id}`);
+            } catch (e) {
+                console.log("History API blocked (local file mode). Interaction still works.");
+            }
+        }
+
+        function goTo(id) {
+            // Safety Block for History
+            try {
+                const currentHash = window.location.hash.substring(1) || 'page-welcome';
+                if (currentHash !== id) {
+                    window.history.pushState({ page: id }, "", `#${id}`);
+                }
+            } catch(e) { console.log("Navigation history blocked."); }
+            
+            showPage(id);
+        }
+
+        // Handle Browser Back Button
+        window.addEventListener('popstate', (event) => {
+            const pageId = event.state ? event.state.page : (window.location.hash.substring(1) || 'page-welcome');
+            showPage(pageId);
+        });
+
+        function goBack() {
+             try { window.history.back(); } catch(e) { showPage('page-welcome'); }
+        }
+
+        function showComponentDetails(name, imgSrc) {
+            const nameEl = document.getElementById('comp-name');
+            const imgEl = document.getElementById('comp-img');
+            const descEl = document.getElementById('comp-desc');
+
+            if (nameEl) nameEl.textContent = name;
+            if (imgEl) { imgEl.src = imgSrc; imgEl.alt = name; }
+            if (descEl) {
+                const desc = componentData[name] || "<p>Description coming soon.</p>";
+                descEl.innerHTML = desc;
+            }
+            goTo('page-component-detail');
+        }
+
+        // --- GLOBAL EVENT LISTENER (Handles all clicks) ---
+        document.body.addEventListener('click', (e) => {
+            // 1. Navigation Links
+            const goToTarget = e.target.closest('[data-go-to]');
+            if (goToTarget) { 
+                e.preventDefault(); 
+                goTo(goToTarget.dataset.goTo); 
+                return; // Stop processing
+            }
+
+            // 2. Back Buttons
+            if (e.target.closest('.back-btn')) {
+                goBack();
+                return;
+            }
+
+            // 3. Accordions (Drop downs)
+            const accordionTrigger = e.target.closest('.accordion-trigger');
+            if (accordionTrigger) {
+                const contentId = accordionTrigger.getAttribute('aria-controls');
+                const content = document.getElementById(contentId);
+                if (content) {
+                    const isExpanded = accordionTrigger.getAttribute('aria-expanded') === 'true';
+                    accordionTrigger.setAttribute('aria-expanded', !isExpanded);
+                    content.classList.toggle('show');
+                }
+                return;
+            }
+
+            // 4. Component Cards
+            const card = e.target.closest('.component-trigger');
+            if (card) {
+                const { compName, compImg } = card.dataset;
+                showComponentDetails(compName, compImg);
+                return;
+            }
+
+            // 5. Copy Code Buttons
+            const copyBtn = e.target.closest('.copy-btn');
+            if (copyBtn) {
+                const targetId = copyBtn.dataset.target;
+                const codeEl = document.getElementById(targetId);
+                if (codeEl) {
+                    navigator.clipboard.writeText(codeEl.textContent).then(() => {
+                        const originalText = copyBtn.textContent;
+                        copyBtn.textContent = "Copied!";
+                        copyBtn.style.background = "#10b981";
+                        setTimeout(() => {
+                            copyBtn.textContent = originalText;
+                            copyBtn.style.background = "";
+                        }, 2000);
+                    });
+                }
+                return;
+            }
+        });
+
+        // Initialize First Page
+        const initialPage = window.location.hash.substring(1) || 'page-welcome';
+        showPage(document.getElementById(initialPage) ? initialPage : 'page-welcome');
+    });
+    </script>
+</body>
+</html>
