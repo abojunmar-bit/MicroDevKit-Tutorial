@@ -16,7 +16,7 @@
             --accent: #10b981;
             --warning: #f59e0b;
             --danger: #ef4444;
-            --bg-body: #f8fafc; /* Slightly cooler grey for tech feel */
+            --bg-body: #f8fafc;
             --bg-glass: rgba(255, 255, 255, 0.95);
             --text-main: #1e293b;
             --text-muted: #64748b;
@@ -127,6 +127,16 @@
         .arrow-icon { font-size: 0.7em; margin-left: 5px; display: inline-block; transition: transform 0.3s; }
         .dropdown:hover .arrow-icon { transform: rotate(180deg); }
         
+        /* --- MOBILE MENU STYLES (Hamburger) --- */
+        .nav-toggle {
+            display: none;
+            font-size: 1.8rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+
         @keyframes fadeIn { from { opacity: 0; transform: translate(-50%, -5px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
         /* Page Layout */
@@ -324,16 +334,42 @@
         code { font-family: var(--font-code); color: #e0e0e0; font-size: 0.9rem; line-height: 1.5; }
         footer { text-align: center; margin-top: 60px; color: var(--text-muted); opacity: 0.7; }
 
+        /* --- MOBILE MEDIA QUERY --- */
         @media (max-width: 768px) {
-            .navbar { flex-direction: column; gap: 15px; }
-            .nav-menu { flex-direction: column; width: 100%; }
+            .navbar { flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: 15px 20px; }
+            .nav-toggle { display: block; }
+            .nav-menu { 
+                display: none; 
+                width: 100%;
+                flex-direction: column; 
+                background: white;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                padding: 10px;
+                border-bottom: 1px solid var(--border);
+                box-shadow: var(--shadow-md);
+            }
+            .nav-menu.is-open { display: flex; }
+            .nav-link { width: 100%; text-align: center; margin-bottom: 5px; }
+            
+            /* Dropdown behavior on mobile: just list items */
+            .dropdown-menu { 
+                position: static; 
+                transform: none; 
+                box-shadow: none; 
+                background: #f8fafc;
+                border: none;
+                text-align: center;
+                margin-top: 0;
+            }
+            .dropdown-menu::before { display: none; }
+            .dropdown-item { padding: 12px; }
+            
             .split-layout, .arduino-hero, .info-stack { flex-direction: column; }
             .arduino-hero { text-align: center; padding: 30px; }
             .arduino-text { text-align: center; margin-bottom: 20px; }
             .tutorial-card, .tutorial-card:nth-child(even), .detail-layout { flex-direction: column; }
-            .dropdown-menu { position: static; transform: none; box-shadow: none; background: transparent; border: none; text-align: center; margin-top: 0; }
-            .dropdown-menu::before { display: none; }
-            .dropdown-item { padding: 8px; }
             .safety-grid { grid-template-columns: 1fr; }
         }
         
@@ -348,7 +384,10 @@
                 <img src="assets/images/logo-mdk.png" alt="MDK Logo" class="nav-logo-img">
                 <span class="brand-text">MicroDevKit</span>
             </div>
-            <ul class="nav-menu">
+            
+            <button class="nav-toggle" id="menu-toggle">☰</button>
+
+            <ul class="nav-menu" id="nav-menu">
                 <li><a href="#" data-go-to="page-welcome" class="nav-link active">Home</a></li>
                 <li><a href="#" data-go-to="page-intro" class="nav-link">About</a></li>
                 <li><a href="#" data-go-to="page-microcontrollers" class="nav-link">Microcontrollers</a></li>
@@ -1154,6 +1193,26 @@ void loop() {
         const pages = Array.from(document.querySelectorAll('.page'));
         const navLinks = Array.from(document.querySelectorAll('.nav-link'));
         const navComponentsParent = document.getElementById('nav-components');
+        
+        // --- HAMBURGER MENU LOGIC ---
+        const menuToggle = document.getElementById('menu-toggle');
+        const navMenu = document.getElementById('nav-menu');
+
+        if (menuToggle) {
+            menuToggle.addEventListener('click', () => {
+                navMenu.classList.toggle('is-open');
+            });
+        }
+
+        // Close menu when a link is clicked
+        const mobileLinks = document.querySelectorAll('.nav-link');
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 768) {
+                    navMenu.classList.remove('is-open');
+                }
+            });
+        });
 
         // COMPONENT DATA
         const componentData = {
